@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocuStudio Lokal — Konversi & Kompresi Dokumen 100% Client-Side</title>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Libraries CDN (Stabil & Client-Side) -->
+    <!-- 1. PDF.js (Mozilla) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- 2. jsPDF & jsPDF-AutoTable -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <!-- 3. html2pdf.js (untuk rendering HTML ke PDF presisi tinggi) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- 4. Mammoth.js (.docx ke HTML) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <!-- 5. SheetJS / XLSX (.xlsx, .xls, .csv) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- 6. docx.js (Membuat file .docx native) -->
+    <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 min-h-screen flex flex-col">
+
+    <!-- Navbar / Header -->
+    <header class="sticky top-0 z-40 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Brand Logo -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/30">
+                        <i class="fa-solid fa-layer-group text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-none">
+                            DocuStudio <span class="text-blue-600 dark:text-blue-400">Lokal</span>
+                        </h1>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
+                            Konversi & Kompresi Tanpa Server
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Right Controls: Privacy Badge & Dark Mode -->
+                <div class="flex items-center gap-3">
+                    <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <span>100% Client-Side: File diproses lokal di browser Anda, aman & privat</span>
+                    </div>
+
+                    <button id="themeToggle" type="button" aria-label="Ganti Tema" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors">
+                        <i id="themeIcon" class="fa-solid fa-moon text-base"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Privacy Banner -->
+    <div class="md:hidden bg-emerald-50 dark:bg-emerald-950/60 border-b border-emerald-200 dark:border-emerald-800/60 px-4 py-2 text-center">
+        <p class="text-xs text-emerald-700 dark:text-emerald-300 font-medium flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>100% Client-Side: File diproses lokal, aman & privat</span>
+        </p>
+    </div>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        
+        <!-- Toast Notification Box (Pengganti alert()) -->
+        <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+        <!-- Navigation Tabs (6 Fitur Utama) -->
+        <section aria-label="Pilih Alat Dokumen" class="mb-6">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3" id="toolTabs">
+                <!-- Tab 1: Word ke PDF -->
+                <button data-tool="word-to-pdf" class="tool-tab active group flex flex-col items-center justify-center p-3.5 rounded-2xl border text-center transition-all duration-200 bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20">
+                    <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center mb-2 text-base">
+                        <i class="fa-solid fa-file-word"></i>
+                    </div>
+                    <span class="text-xs sm:text-sm font-semibold leading-tight">Word ke PDF</span>
+                    <span class="text-[10px] opacity-80 mt-0.5">.docx → .pdf</span>
+                </button>
+
+                <!-- Tab 2: PDF ke Word -->
+                <button data-tool="pdf-to-word" class="tool-tab group flex flex-col items-center justify-center p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-blue-400 dark:hover:border-blue-500 text-slate-700 dark:text-slate-200 text-center transition-all duration-200">
+                    <div class="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center mb-2 text-base">
+                        <i class="fa-solid fa-file-pdf"></i>
+                    </div>
+                    <span class="text-xs sm:text-sm font-semibold leading-tight">PDF ke Word</span>
+                    <span class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">.pdf → .docx</span>
+                </button>
+
+                <!-- Tab 3: Excel ke PDF -->
+                <button data-tool="excel-to-pdf" class="tool-tab group flex flex-col items-center justify-center p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-blue-400 dark:hover:border-blue-500 text-slate-700 dark:text-slate-200 text-center transition-all duration-200">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-2 text-base">
+                        <i class="fa-solid fa-file-excel"></i>
+                    </div>
+                    <span class="text-xs sm:text-sm font-semibold leading-tight">Excel ke PDF</span>
+                    <span class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">.xlsx/.csv → .pdf</span>
+                </button>
+
+                <!-- Tab 4: PDF ke Excel -->
+                <button data-tool="pdf-to-excel" class="tool-tab group flex flex-col items-center justify-center p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-blue-400 dark:hover:border-blue-500 text-slate-700 dark:text-slate-200 text-center transition-all duration-200">
+                    <div class="w-9 h-9 rounded-xl bg-teal-100 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 flex items-center justify-center mb-2 text-base">
+                        <i class="fa-solid fa-table"></i>
+                    </div>
+                    <span class="text-xs sm:text-sm font-semibold leading-tight">PDF ke Excel</span>
+                    <span class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">.pdf → .xlsx/.csv</span>
+                </button>
+
+                <!-- Tab 5: Kompres PDF -->
+                <button data-tool="compress-pdf" class="tool-tab group flex flex-col items-center justify-center p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-blue-400 dark:hover:border-blue-500 text-slate-700 dark:text-slate-200 text-center transition-all duration-200">
+                    <div class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-2 text-base">
+                        <i class="fa-solid fa-file-zipper"></i>
+                    </div>
+                    <span class="text-xs sm:text-sm font-semibold leading-tight">Kompres PDF</span>
+                    <span class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Perkecil ukuran</span>
+                </button>
+
+                <!-- Tab 6: Kompres Gambar -->
+                <button data-tool="compress-image" class="tool-tab group flex flex-col items-center justify-center p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-blue-400 dark:hover:border-blue-500 text-slate-700 dark:text-slate-200 text-center transition-all duration-200">
+                    <div class="w-9 h-9 rounded-xl bg-purple-100 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center mb-2 text-base">
+                        <i class="fa-solid fa-image"></i>
+                    </div>
+                    <span class="text-xs sm:text-sm font-semibold leading-tight">Kompres Gambar</span>
+                    <span class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">JPG/PNG/WebP</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Workspace Grid: Left (Upload & Settings) | Right (Preview & Result) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Left Column: Tool Header, Dropzone & Options (5 Cols on Desktop) -->
+            <div class="lg:col-span-5 flex flex-col gap-5">
+                
+                <!-- Tool Description Card -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <h2 id="toolTitle" class="text-lg font-bold text-slate-900 dark:text-white">Konversi Word ke PDF</h2>
+                            <p id="toolDesc" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                                Ubah dokumen Microsoft Word (.docx) menjadi file PDF berkualitas tinggi dengan tata letak rapi.
+                            </p>
+                        </div>
+                        <button id="resetBtn" type="button" class="hidden text-xs font-medium text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 transition-colors shrink-0">
+                            <i class="fa-solid fa-rotate-right mr-1"></i> Reset
+                        </button>
+                    </div>
+
+                    <!-- Drag & Drop Zone -->
+                    <div id="dropZone" class="mt-4 relative border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 dark:hover:border-blue-500 rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition-all bg-slate-50/70 dark:bg-slate-800/40 group">
+                        <input type="file" id="fileInput" class="hidden" accept=".docx">
+                        <div class="w-12 h-12 mx-auto rounded-2xl bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                            Tarik & lepas file di sini, atau <span class="text-blue-600 dark:text-blue-400 underline">pilih file</span>
+                        </p>
+                        <p id="allowedFormatsText" class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
+                            Mendukung format: .DOCX (Maks. disarankan 50 MB)
+                        </p>
+                    </div>
+
+                    <!-- Selected File Info Box -->
+                    <div id="fileInfoCard" class="hidden mt-4 p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div id="fileTypeIcon" class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-file"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p id="fileNameDisplay" class="text-sm font-semibold text-slate-900 dark:text-white truncate">dokumen.docx</p>
+                                <p id="fileSizeDisplay" class="text-xs text-slate-500 dark:text-slate-400">0 KB</p>
+                            </div>
+                        </div>
+                        <button id="removeFileBtn" type="button" aria-label="Hapus file" class="p-2 text-slate-400 hover:text-rose-500 rounded-lg transition-colors">
+                            <i class="fa-solid fa-xmark text-base"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Dynamic Settings Card -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-4">
+                        <i class="fa-solid fa-sliders text-blue-600 dark:text-blue-400"></i>
+                        <span>Pengaturan Konversi / Kompresi</span>
+                    </h3>
+
+                    <!-- Option Group 1: Word ke PDF -->
+                    <div id="settings-word-to-pdf" class="settings-panel space-y-3.5">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Ukuran Kertas</label>
+                                <select id="w2pPaperSize" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                    <option value="a4" selected>A4 (210 × 297 mm)</option>
+                                    <option value="letter">Letter (8.5 × 11 in)</option>
+                                    <option value="legal">Legal (8.5 × 14 in)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Orientasi</label>
+                                <select id="w2pOrientation" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                    <option value="portrait" selected>Portrait (Tegak)</option>
+                                    <option value="landscape">Landscape (Mendatar)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Margin Halaman</label>
+                            <select id="w2pMargin" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                <option value="15" selected>Normal (15 mm)</option>
+                                <option value="10">Sempit (10 mm)</option>
+                                <option value="25">Lebar (25 mm)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Option Group 2: PDF ke Word -->
+                    <div id="settings-pdf-to-word" class="settings-panel hidden space-y-3.5">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Format Output Word</label>
+                            <select id="p2wFormat" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                <option value="docx" selected>Microsoft Word (.docx) — Native</option>
+                                <option value="doc">Word Kompatibel (.doc)</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center justify-between pt-1">
+                            <div>
+                                <p class="text-xs font-medium text-slate-700 dark:text-slate-300">Pemisah Halaman (Page Break)</p>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400">Pertahankan batas antar halaman PDF</p>
+                            </div>
+                            <input type="checkbox" id="p2wPageBreak" checked class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500">
+                        </div>
+                    </div>
+
+                    <!-- Option Group 3: Excel ke PDF -->
+                    <div id="settings-excel-to-pdf" class="settings-panel hidden space-y-3.5">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Ukuran Kertas</label>
+                                <select id="e2pPaperSize" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                    <option value="a4" selected>A4</option>
+                                    <option value="letter">Letter</option>
+                                    <option value="a3">A3 (Tabel Lebar)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Orientasi</label>
+                                <select id="e2pOrientation" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                    <option value="landscape" selected>Landscape (Disarankan)</option>
+                                    <option value="portrait">Portrait (Tegak)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Pilih Sheet</label>
+                            <select id="e2pSheetSelect" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                <option value="all">Semua Sheet (Pemisah Halaman)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Gaya Tabel</label>
+                            <select id="e2pTheme" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                <option value="grid" selected>Grid Penuh (Garis Tegas)</option>
+                                <option value="striped">Belang (Striped Modern)</option>
+                                <option value="plain">Polos Minimalis</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Option Group 4: PDF ke Excel -->
+                    <div id="settings-pdf-to-excel" class="settings-panel hidden space-y-3.5">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Format Output Spreadsheet</label>
+                            <select id="p2eFormat" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                <option value="xlsx" selected>Excel Workbook (.xlsx)</option>
+                                <option value="csv">Comma Separated Values (.csv)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Toleransi Deteksi Baris (Y-Axis)</label>
+                            <select id="p2eRowTolerance" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                <option value="4" selected>Presisi Tinggi (4 pt)</option>
+                                <option value="8">Sedang (8 pt)</option>
+                                <option value="12">Longgar (12 pt)</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center justify-between pt-1">
+                            <div>
+                                <p class="text-xs font-medium text-slate-700 dark:text-slate-300">Pisahkan Sheet per Halaman</p>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400">Setiap halaman PDF jadi 1 sheet Excel</p>
+                            </div>
+                            <input type="checkbox" id="p2eSplitSheets" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500">
+                        </div>
+                    </div>
+
+                    <!-- Option Group 5: Kompres PDF -->
+                    <div id="settings-compress-pdf" class="settings-panel hidden space-y-3.5">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Tingkat Kompresi PDF</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="pdfCompressLevel" value="low" class="peer hidden">
+                                    <div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:border-blue-600 peer-checked:bg-blue-50 dark:peer-checked:bg-blue-950/50 text-center transition-all">
+                                        <p class="text-xs font-bold text-slate-800 dark:text-slate-200">Rendah</p>
+                                        <p class="text-[10px] text-slate-500">Kualitas Tinggi</p>
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="pdfCompressLevel" value="medium" checked class="peer hidden">
+                                    <div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:border-blue-600 peer-checked:bg-blue-50 dark:peer-checked:bg-blue-950/50 text-center transition-all">
+                                        <p class="text-xs font-bold text-slate-800 dark:text-slate-200">Sedang</p>
+                                        <p class="text-[10px] text-slate-500">Seimbang</p>
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="pdfCompressLevel" value="high" class="peer hidden">
+                                    <div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:border-blue-600 peer-checked:bg-blue-50 dark:peer-checked:bg-blue-950/50 text-center transition-all">
+                                        <p class="text-xs font-bold text-slate-800 dark:text-slate-200">Tinggi</p>
+                                        <p class="text-[10px] text-slate-500">Ukuran Terkecil</p>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl">
+                            <i class="fa-solid fa-circle-info text-blue-500 mr-1"></i>
+                            Merender ulang halaman PDF dengan optimasi DPI & kompresi JPEG untuk memangkas ukuran file secara signifikan.
+                        </p>
+                    </div>
+
+                    <!-- Option Group 6: Kompres Gambar -->
+                    <div id="settings-compress-image" class="settings-panel hidden space-y-3.5">
+                        <div>
+                            <div class="flex justify-between text-xs font-medium mb-1">
+                                <span class="text-slate-600 dark:text-slate-400">Kualitas Gambar</span>
+                                <span id="imgQualityVal" class="text-blue-600 dark:text-blue-400 font-bold">75%</span>
+                            </div>
+                            <input type="range" id="imgQuality" min="10" max="95" value="75" class="w-full accent-blue-600 cursor-pointer">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Lebar Maksimal (px)</label>
+                                <select id="imgMaxWidth" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                    <option value="0" selected>Asli (Tidak diubah)</option>
+                                    <option value="1920">1920px (Full HD)</option>
+                                    <option value="1280">1280px (Dokumen HD)</option>
+                                    <option value="800">800px (Web / Ringan)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Format Output</label>
+                                <select id="imgOutputFormat" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                    <option value="image/jpeg" selected>JPEG (.jpg)</option>
+                                    <option value="image/webp">WebP (.webp)</option>
+                                    <option value="application/pdf">PDF Dokumen (.pdf)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Process Button -->
+                    <button id="processBtn" type="button" disabled class="mt-5 w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 disabled:text-slate-500 text-white font-semibold text-sm shadow-lg shadow-blue-500/25 disabled:shadow-none transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed">
+                        <i class="fa-solid fa-bolt"></i>
+                        <span id="processBtnText">Mulai Konversi</span>
+                    </button>
+
+                    <!-- Progress Bar Container -->
+                    <div id="progressContainer" class="hidden mt-4 space-y-1.5">
+                        <div class="flex justify-between text-xs font-medium">
+                            <span id="progressStatus" class="text-slate-600 dark:text-slate-300">Memproses dokumen...</span>
+                            <span id="progressPercent" class="text-blue-600 dark:text-blue-400 font-bold">0%</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <div id="progressBar" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Live Preview & Download Result (7 Cols on Desktop) -->
+            <div class="lg:col-span-7 flex flex-col gap-5">
+                
+                <!-- Result Comparison & Download Banner -->
+                <div id="resultCard" class="hidden bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/40 dark:to-teal-950/40 rounded-2xl border border-emerald-200 dark:border-emerald-800/70 p-5 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="space-y-1">
+                            <div class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <span>Proses Selesai!</span>
+                            </div>
+                            <h3 id="resultFileName" class="text-base font-bold text-slate-900 dark:text-white break-all">hasil_konversi.pdf</h3>
+                            
+                            <!-- Size Comparison Badges -->
+                            <div class="flex flex-wrap items-center gap-2 pt-1 text-xs">
+                                <span class="px-2.5 py-1 rounded-lg bg-white/80 dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                                    Awal: <strong id="statBeforeSize">0 KB</strong>
+                                </span>
+                                <i class="fa-solid fa-arrow-right text-slate-400 text-[10px]"></i>
+                                <span class="px-2.5 py-1 rounded-lg bg-white/80 dark:bg-slate-900/80 text-slate-900 dark:text-white border border-emerald-300 dark:border-emerald-700">
+                                    Hasil: <strong id="statAfterSize">0 KB</strong>
+                                </span>
+                                <span id="statSavingBadge" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-semibold">
+                                    Hemat 0%
+                                </span>
+                            </div>
+                        </div>
+
+                        <button id="downloadBtn" type="button" class="shrink-0 py-3 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-lg shadow-emerald-500/25 transition-all flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-download"></i>
+                            <span>Unduh File</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Live Preview Container -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col min-h-[460px] overflow-hidden">
+                    <!-- Preview Header -->
+                    <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-eye text-blue-600 dark:text-blue-400 text-sm"></i>
+                            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Pratinjau Dokumen (Live Preview)</h3>
+                        </div>
+                        <span id="previewBadge" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                            Menunggu file
+                        </span>
+                    </div>
+
+                    <!-- Preview Body -->
+                    <div id="previewContainer" class="flex-grow p-5 overflow-auto max-h-[620px] flex flex-col items-center justify-center bg-slate-100/60 dark:bg-slate-950/60">
+                        <!-- Empty State -->
+                        <div id="previewEmpty" class="text-center max-w-xs py-12">
+                            <div class="w-16 h-16 mx-auto rounded-2xl bg-slate-200/70 dark:bg-slate-800 text-slate-400 dark:text-slate-500 flex items-center justify-center text-2xl mb-3">
+                                <i class="fa-regular fa-file-lines"></i>
+                            </div>
+                            <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">Belum ada dokumen dipilih</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                Unggah atau tarik file Anda di panel sebelah kiri untuk melihat pratinjau langsung sebelum mengunduh.
+                            </p>
+                        </div>
+
+                        <!-- Dynamic Rendered Preview Content -->
+                        <div id="previewContent" class="hidden w-full"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+            <p>© 2026 <strong>DocuStudio Lokal</strong>. Seluruh pemrosesan berjalan 100% di browser Anda.</p>
+            <div class="flex items-center gap-4">
+                <span><i class="fa-solid fa-lock text-emerald-500 mr-1"></i> Tanpa Upload Server</span>
+                <span><i class="fa-solid fa-bolt text-amber-500 mr-1"></i> Proses Instan</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Application Logic -->
+    <script>
+        // Konfigurasi Worker PDF.js
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // Konfigurasi metadata tiap alat (6 Fitur Utama)
+        const TOOLS_CONFIG = {
+            'word-to-pdf': {
+                title: 'Konversi Word ke PDF',
+                desc: 'Ubah dokumen Microsoft Word (.docx) menjadi file PDF berkualitas tinggi dengan tata letak rapi.',
+                accept: '.docx',
+                formatsText: 'Mendukung format: .DOCX',
+                btnText: 'Konversi Word ke PDF',
+                iconClass: 'fa-solid fa-file-word',
+                iconBg: 'bg-blue-600'
+            },
+            'pdf-to-word': {
+                title: 'Konversi PDF ke Word',
+                desc: 'Ekstrak teks dan struktur halaman dari file PDF menjadi dokumen Microsoft Word (.docx/.doc) yang dapat diedit.',
+                accept: '.pdf',
+                formatsText: 'Mendukung format: .PDF',
+                btnText: 'Konversi PDF ke Word',
+                iconClass: 'fa-solid fa-file-pdf',
+                iconBg: 'bg-rose-600'
+            },
+            'excel-to-pdf': {
+                title: 'Konversi Excel ke PDF',
+                desc: 'Ubah spreadsheet Excel (.xlsx, .xls) atau CSV menjadi tabel PDF yang bersih dan siap cetak.',
+                accept: '.xlsx,.xls,.csv',
+                formatsText: 'Mendukung format: .XLSX, .XLS, .CSV',
+                btnText: 'Konversi Excel ke PDF',
+                iconClass: 'fa-solid fa-file-excel',
+                iconBg: 'bg-emerald-600'
+            },
+            'pdf-to-excel': {
+                title: 'Konversi PDF ke Excel',
+                desc: 'Deteksi baris & kolom berdasarkan posisi koordinat PDF dan ekspor menjadi file Excel (.xlsx) atau CSV.',
+                accept: '.pdf',
+                formatsText: 'Mendukung format: .PDF',
+                btnText: 'Konversi PDF ke Excel',
+                iconClass: 'fa-solid fa-table',
+                iconBg: 'bg-teal-600'
+            },
+            'compress-pdf': {
+                title: 'Kompres Ukuran PDF',
+                desc: 'Perkecil ukuran file PDF Anda secara signifikan untuk memudahkan pengiriman email atau unggah dokumen.',
+                accept: '.pdf',
+                formatsText: 'Mendukung format: .PDF',
+                btnText: 'Kompres PDF Sekarang',
+                iconClass: 'fa-solid fa-file-zipper',
+                iconBg: 'bg-amber-600'
+            },
+            'compress-image': {
+                title: 'Kompres Gambar / Dokumen Scan',
+                desc: 'Optimalkan ukuran foto atau hasil scan (JPG, PNG, WebP) serta konversi ke JPEG, WebP, atau PDF.',
+                accept: 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp',
+                formatsText: 'Mendukung format: .JPG, .PNG, .WEBP',
+                btnText: 'Kompres Gambar Sekarang',
+                iconClass: 'fa-solid fa-image',
+                iconBg: 'bg-purple-600'
+            }
+        };
+
+        // State Aplikasi
+        const state = {
+            currentTool: 'word-to-pdf',
+            file: null,
+            fileArrayBuffer: null,
+            workbook: null, // Khusus Excel
+            extractedHtml: '', // Khusus Word
+            outputBlob: null,
+            outputFileName: ''
+        };
+
+        // Elemen DOM
+        const els = {
+            themeToggle: document.getElementById('themeToggle'),
+            themeIcon: document.getElementById('themeIcon'),
+            toolTabs: document.querySelectorAll('.tool-tab'),
+            toolTitle: document.getElementById('toolTitle'),
+            toolDesc: document.getElementById('toolDesc'),
+            allowedFormatsText: document.getElementById('allowedFormatsText'),
+            dropZone: document.getElementById('dropZone'),
+            fileInput: document.getElementById('fileInput'),
+            fileInfoCard: document.getElementById('fileInfoCard'),
+            fileTypeIcon: document.getElementById('fileTypeIcon'),
+            fileNameDisplay: document.getElementById('fileNameDisplay'),
+            fileSizeDisplay: document.getElementById('fileSizeDisplay'),
+            removeFileBtn: document.getElementById('removeFileBtn'),
+            resetBtn: document.getElementById('resetBtn'),
+            settingsPanels: document.querySelectorAll('.settings-panel'),
+            processBtn: document.getElementById('processBtn'),
+            processBtnText: document.getElementById('processBtnText'),
+            progressContainer: document.getElementById('progressContainer'),
+            progressStatus: document.getElementById('progressStatus'),
+            progressPercent: document.getElementById('progressPercent'),
+            progressBar: document.getElementById('progressBar'),
+            resultCard: document.getElementById('resultCard'),
+            resultFileName: document.getElementById('resultFileName'),
+            statBeforeSize: document.getElementById('statBeforeSize'),
+            statAfterSize: document.getElementById('statAfterSize'),
+            statSavingBadge: document.getElementById('statSavingBadge'),
+            downloadBtn: document.getElementById('downloadBtn'),
+            previewBadge: document.getElementById('previewBadge'),
+            previewEmpty: document.getElementById('previewEmpty'),
+            previewContent: document.getElementById('previewContent'),
+            toastContainer: document.getElementById('toastContainer'),
+            imgQuality: document.getElementById('imgQuality'),
+            imgQualityVal: document.getElementById('imgQualityVal'),
+            e2pSheetSelect: document.getElementById('e2pSheetSelect')
+        };
+
+        // ==========================================
+        // 1. UTILITAS UI & NOTIFIKASI (NO ALERT)
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const colors = {
+                info: 'bg-slate-800 text-white border-slate-700',
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                error: 'bg-rose-600 text-white border-rose-500',
+                warning: 'bg-amber-600 text-white border-amber-500'
+            };
+            const icons = {
+                info: 'fa-circle-info',
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                warning: 'fa-triangle-exclamation'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type]}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type]} text-base"></i><span>${message}</span>`;
+            
+            els.toastContainer.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        }
+
+        function formatBytes(bytes) {
+            if (!bytes || bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function updateProgress(percent, statusText) {
+            els.progressContainer.classList.remove('hidden');
+            els.progressPercent.textContent = `${Math.round(percent)}%`;
+            els.progressBar.style.width = `${percent}%`;
+            if (statusText) els.progressStatus.textContent = statusText;
+        }
+
+        function hideProgress() {
+            els.progressContainer.classList.add('hidden');
+            els.progressBar.style.width = '0%';
+        }
+
+        function getBaseFileName(filename) {
+            return filename.replace(/\.[^/.]+$/, '');
+        }
+
+        // ==========================================
+        // 2. DARK / LIGHT MODE TOGGLE
+        // ==========================================
+        function initTheme() {
+            const saved = localStorage.getItem('docustudio-theme');
+            if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+                els.themeIcon.className = 'fa-solid fa-sun text-base text-amber-400';
+            }
+        }
+        initTheme();
+
+        els.themeToggle.addEventListener('click', () => {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('docustudio-theme', isDark ? 'dark' : 'light');
+            els.themeIcon.className = isDark 
+                ? 'fa-solid fa-sun text-base text-amber-400' 
+                : 'fa-solid fa-moon text-base';
+        });
+
+        // Slider kualitas gambar realtime label
+        els.imgQuality.addEventListener('input', (e) => {
+            els.imgQualityVal.textContent = `${e.target.value}%`;
+        });
+
+        // ==========================================
+        // 3. NAVIGASI TAB & RESET STATE
+        // ==========================================
+        function switchTool(toolId) {
+            state.currentTool = toolId;
+            const cfg = TOOLS_CONFIG[toolId];
+
+            // Update tampilan tombol tab
+            els.toolTabs.forEach(tab => {
+                const isSelected = tab.dataset.tool === toolId;
+                if (isSelected) {
+                    tab.className = 'tool-tab active group flex flex-col items-center justify-center p-3.5 rounded-2xl border text-center transition-all duration-200 bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20';
+                    tab.querySelector('div').className = 'w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center mb-2 text-base text-white';
+                    tab.querySelector('span:last-child').className = 'text-[10px] text-blue-100 mt-0.5';
+                } else {
+                    tab.className = 'tool-tab group flex flex-col items-center justify-center p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-blue-400 dark:hover:border-blue-500 text-slate-700 dark:text-slate-200 text-center transition-all duration-200';
+                    const sub = tab.querySelector('span:last-child');
+                    if (sub) sub.className = 'text-[10px] text-slate-500 dark:text-slate-400 mt-0.5';
+                }
+            });
+
+            // Update judul, deskripsi, input accept & tombol
+            els.toolTitle.textContent = cfg.title;
+            els.toolDesc.textContent = cfg.desc;
+            els.allowedFormatsText.textContent = cfg.formatsText;
+            els.fileInput.setAttribute('accept', cfg.accept);
+            els.processBtnText.textContent = cfg.btnText;
+
+            // Tampilkan panel pengaturan yang sesuai
+            els.settingsPanels.forEach(panel => panel.classList.add('hidden'));
+            const activePanel = document.getElementById(`settings-${toolId}`);
+            if (activePanel) activePanel.classList.remove('hidden');
+
+            resetWorkspace();
+        }
+
+        function resetWorkspace() {
+            state.file = null;
+            state.fileArrayBuffer = null;
+            state.workbook = null;
+            state.extractedHtml = '';
+            state.outputBlob = null;
+            state.outputFileName = '';
+
+            els.fileInput.value = '';
+            els.fileInfoCard.classList.add('hidden');
+            els.resetBtn.classList.add('hidden');
+            els.resultCard.classList.add('hidden');
+            els.processBtn.disabled = true;
+            hideProgress();
+
+            els.previewEmpty.classList.remove('hidden');
+            els.previewContent.classList.add('hidden');
+            els.previewContent.innerHTML = '';
+            els.previewBadge.textContent = 'Menunggu file';
+        }
+
+        els.toolTabs.forEach(tab => {
+            tab.addEventListener('click', () => switchTool(tab.dataset.tool));
+        });
+
+        els.removeFileBtn.addEventListener('click', resetWorkspace);
+        els.resetBtn.addEventListener('click', resetWorkspace);
+
+        // ==========================================
+        // 4. DRAG & DROP + VALIDASI FILE + PREVIEW AWAL
+        // ==========================================
+        els.dropZone.addEventListener('click', () => els.fileInput.click());
+
+        els.dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            els.dropZone.classList.add('border-blue-500', 'bg-blue-50/50', 'dark:bg-blue-950/30');
+        });
+
+        els.dropZone.addEventListener('dragleave', () => {
+            els.dropZone.classList.remove('border-blue-500', 'bg-blue-50/50', 'dark:bg-blue-950/30');
+        });
+
+        els.dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            els.dropZone.classList.remove('border-blue-500', 'bg-blue-50/50', 'dark:bg-blue-950/30');
+            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                handleFileSelection(e.dataTransfer.files[0]);
+            }
+        });
+
+        els.fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files.length > 0) {
+                handleFileSelection(e.target.files[0]);
+            }
+        });
+
+        function validateFileType(file, tool) {
+            const name = file.name.toLowerCase();
+            if (tool === 'word-to-pdf') return name.endsWith('.docx');
+            if (tool === 'pdf-to-word' || tool === 'pdf-to-excel' || tool === 'compress-pdf') return name.endsWith('.pdf');
+            if (tool === 'excel-to-pdf') return name.endsWith('.xlsx') || name.endsWith('.xls') || name.endsWith('.csv');
+            if (tool === 'compress-image') return /\.(jpe?g|png|webp)$/i.test(name);
+            return false;
+        }
+
+        async function handleFileSelection(file) {
+            if (!validateFileType(file, state.currentTool)) {
+                showToast(`Format file tidak sesuai untuk alat ini (${TOOLS_CONFIG[state.currentTool].formatsText}).`, 'error');
+                return;
+            }
+
+            state.file = file;
+            state.outputBlob = null;
+            els.resultCard.classList.add('hidden');
+            hideProgress();
+
+            // Tampilkan info file
+            const cfg = TOOLS_CONFIG[state.currentTool];
+            els.fileTypeIcon.className = `w-10 h-10 rounded-xl ${cfg.iconBg} text-white flex items-center justify-center shrink-0`;
+            els.fileTypeIcon.innerHTML = `<i class="${cfg.iconClass}"></i>`;
+            els.fileNameDisplay.textContent = file.name;
+            els.fileSizeDisplay.textContent = formatBytes(file.size);
+            els.fileInfoCard.classList.remove('hidden');
+            els.resetBtn.classList.remove('hidden');
+            els.processBtn.disabled = false;
+
+            // Render Live Preview Awal
+            await generateInitialPreview(file);
+        }
+
+        async function generateInitialPreview(file) {
+            els.previewEmpty.classList.add('hidden');
+            els.previewContent.classList.remove('hidden');
+            els.previewContent.innerHTML = `<div class="text-center py-10 text-xs text-slate-500"><i class="fa-solid fa-spinner fa-spin text-lg text-blue-600 mb-2 block"></i>Memuat pratinjau dokumen...</div>`;
+            els.previewBadge.textContent = 'Memuat...';
+
+            try {
+                const tool = state.currentTool;
+
+                if (tool === 'word-to-pdf') {
+                    const arrayBuffer = await file.arrayBuffer();
+                    state.fileArrayBuffer = arrayBuffer;
+                    const result = await mammoth.convertToHtml({ arrayBuffer });
+                    state.extractedHtml = result.value;
+
+                    els.previewBadge.textContent = 'Pratinjau Word (.docx)';
+                    els.previewContent.innerHTML = `
+                        <div class="bg-white text-slate-900 p-6 sm:p-8 rounded-xl shadow border border-slate-200 max-w-2xl mx-auto prose prose-sm max-w-none overflow-x-auto">
+                            ${state.extractedHtml || '<p class="text-slate-400 italic">Dokumen kosong.</p>'}
+                        </div>
+                    `;
+                } 
+                else if (tool === 'excel-to-pdf') {
+                    const arrayBuffer = await file.arrayBuffer();
+                    state.fileArrayBuffer = arrayBuffer;
+                    const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+                    state.workbook = workbook;
+
+                    // Isi dropdown pilihan sheet
+                    els.e2pSheetSelect.innerHTML = `<option value="all">Semua Sheet (${workbook.SheetNames.length} Sheet)</option>`;
+                    workbook.SheetNames.forEach(name => {
+                        const opt = document.createElement('option');
+                        opt.value = name;
+                        opt.textContent = `Sheet: ${name}`;
+                        els.e2pSheetSelect.appendChild(opt);
+                    });
+
+                    // Render preview sheet pertama
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const htmlTable = XLSX.utils.sheet_to_html(firstSheet, { editable: false });
+
+                    els.previewBadge.textContent = `Pratinjau Sheet: ${workbook.SheetNames[0]}`;
+                    els.previewContent.innerHTML = `
+                        <div class="bg-white text-slate-900 p-4 rounded-xl shadow border border-slate-200 overflow-x-auto text-xs">
+                            <style>
+                                #previewContent table { border-collapse: collapse; width: 100%; }
+                                #previewContent td, #previewContent th { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+                                #previewContent tr:first-child { background-color: #f1f5f9; font-weight: 600; }
+                            </style>
+                            ${htmlTable}
+                        </div>
+                    `;
+                } 
+                else if (tool === 'pdf-to-word' || tool === 'pdf-to-excel' || tool === 'compress-pdf') {
+                    const arrayBuffer = await file.arrayBuffer();
+                    state.fileArrayBuffer = arrayBuffer;
+                    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer.slice(0) }).promise;
+                    const page = await pdf.getPage(1);
+                    const viewport = page.getViewport({ scale: 1.1 });
+
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+                    canvas.className = 'mx-auto rounded-lg shadow border border-slate-300 dark:border-slate-700 max-w-full h-auto';
+
+                    await page.render({ canvasContext: ctx, viewport }).promise;
+
+                    els.previewBadge.textContent = `Halaman 1 dari ${pdf.numPages} Halaman`;
+                    els.previewContent.innerHTML = '';
+                    els.previewContent.appendChild(canvas);
+                } 
+                else if (tool === 'compress-image') {
+                    const url = URL.createObjectURL(file);
+                    els.previewBadge.textContent = 'Pratinjau Gambar Asli';
+                    els.previewContent.innerHTML = `
+                        <div class="text-center">
+                            <img src="${url}" alt="Pratinjau Gambar" class="max-h-[420px] mx-auto rounded-xl shadow border border-slate-200 dark:border-slate-700 object-contain">
+                        </div>
+                    `;
+                }
+            } catch (err) {
+                console.error(err);
+                els.previewBadge.textContent = 'Gagal memuat pratinjau';
+                els.previewContent.innerHTML = `<div class="text-center text-rose-500 text-xs py-8">Terjadi kesalahan saat membaca file: ${err.message}</div>`;
+                showToast('Gagal membaca file. Pastikan file tidak rusak atau terenkripsi password.', 'error');
+            }
+        }
+
+        // ==========================================
+        // 5. EKSEKUSI PROSES UTAMA (6 ALAT)
+        // ==========================================
+        els.processBtn.addEventListener('click', async () => {
+            if (!state.file) return;
+
+            els.processBtn.disabled = true;
+            els.resultCard.classList.add('hidden');
+            updateProgress(10, 'Menyiapkan proses...');
+
+            try {
+                switch (state.currentTool) {
+                    case 'word-to-pdf':
+                        await processWordToPdf();
+                        break;
+                    case 'pdf-to-word':
+                        await processPdfToWord();
+                        break;
+                    case 'excel-to-pdf':
+                        await processExcelToPdf();
+                        break;
+                    case 'pdf-to-excel':
+                        await processPdfToExcel();
+                        break;
+                    case 'compress-pdf':
+                        await processCompressPdf();
+                        break;
+                    case 'compress-image':
+                        await processCompressImage();
+                        break;
+                }
+            } catch (err) {
+                console.error(err);
+                showToast(`Terjadi kesalahan: ${err.message}`, 'error');
+                hideProgress();
+            } finally {
+                els.processBtn.disabled = false;
+            }
+        });
+
+        function showResult(blob, outFileName) {
+            state.outputBlob = blob;
+            state.outputFileName = outFileName;
+
+            const beforeSize = state.file.size;
+            const afterSize = blob.size;
+            const diffPercent = Math.round(((beforeSize - afterSize) / beforeSize) * 100);
+
+            els.resultFileName.textContent = outFileName;
+            els.statBeforeSize.textContent = formatBytes(beforeSize);
+            els.statAfterSize.textContent = formatBytes(afterSize);
+
+            if (diffPercent > 0) {
+                els.statSavingBadge.textContent = `Hemat ${diffPercent}%`;
+                els.statSavingBadge.className = 'px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-semibold';
+            } else {
+                els.statSavingBadge.textContent = `Selesai`;
+                els.statSavingBadge.className = 'px-2.5 py-1 rounded-lg bg-blue-600 text-white font-semibold';
+            }
+
+            updateProgress(100, 'Selesai!');
+            setTimeout(hideProgress, 800);
+            els.resultCard.classList.remove('hidden');
+            showToast('Dokumen berhasil diproses dan siap diunduh!', 'success');
+        }
+
+        // --- FITUR 1: WORD KE PDF ---
+        async function processWordToPdf() {
+            updateProgress(35, 'Merender tata letak dokumen Word...');
+            const paperSize = document.getElementById('w2pPaperSize').value;
+            const orientation = document.getElementById('w2pOrientation').value;
+            const margin = parseInt(document.getElementById('w2pMargin').value, 10);
+
+            // Buat elemen kontainer tersembunyi dengan styling dokumen bersih
+            const container = document.createElement('div');
+            container.style.width = orientation === 'portrait' ? '180mm' : '260mm';
+            container.style.padding = '10px';
+            container.style.fontFamily = 'Arial, Helvetica, sans-serif';
+            container.style.fontSize = '11pt';
+            container.style.lineHeight = '1.5';
+            container.style.color = '#111827';
+            container.style.background = '#ffffff';
+            container.innerHTML = `
+                <style>
+                    h1 { font-size: 18pt; font-weight: bold; margin-bottom: 8pt; }
+                    h2 { font-size: 14pt; font-weight: bold; margin-bottom: 6pt; }
+                    h3 { font-size: 12pt; font-weight: bold; margin-bottom: 4pt; }
+                    p { margin-bottom: 8pt; }
+                    table { border-collapse: collapse; width: 100%; margin-bottom: 10pt; }
+                    td, th { border: 1px solid #9ca3af; padding: 5px 8px; }
+                    img { max-width: 100%; height: auto; }
+                </style>
+                ${state.extractedHtml}
+            `;
+
+            updateProgress(65, 'Membuat file PDF...');
+            const opt = {
+                margin: margin,
+                filename: `${getBaseFileName(state.file.name)}.pdf`,
+                image: { type: 'jpeg', quality: 0.96 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'mm', format: paperSize, orientation: orientation }
+            };
+
+            const pdfBlob = await html2pdf().set(opt).from(container).outputPdf('blob');
+            
+            // Update preview menjadi PDF hasil
+            const pdfUrl = URL.createObjectURL(pdfBlob);
+            els.previewBadge.textContent = 'Pratinjau Hasil PDF';
+            els.previewContent.innerHTML = `<iframe src="${pdfUrl}" class="w-full h-[520px] rounded-xl border border-slate-300"></iframe>`;
+
+            showResult(pdfBlob, `${getBaseFileName(state.file.name)}.pdf`);
+        }
+
+        // --- FITUR 2: PDF KE WORD ---
+        async function processPdfToWord() {
+            const format = document.getElementById('p2wFormat').value;
+            const addPageBreak = document.getElementById('p2wPageBreak').checked;
+
+            updateProgress(25, 'Membaca halaman PDF...');
+            const pdf = await pdfjsLib.getDocument({ data: state.fileArrayBuffer.slice(0) }).promise;
+            const totalPages = pdf.numPages;
+            const pagesText = [];
+
+            for (let i = 1; i <= totalPages; i++) {
+                updateProgress(25 + (i / totalPages) * 50, `Mengekstrak teks halaman ${i} dari ${totalPages}...`);
+                const page = await pdf.getPage(i);
+                const textContent = await page.getTextContent();
+
+                // Kelompokkan item teks berdasarkan koordinat Y untuk membentuk baris & paragraf rapi
+                const linesMap = new Map();
+                textContent.items.forEach(item => {
+                    const y = Math.round(item.transform[5] / 5) * 5;
+                    if (!linesMap.has(y)) linesMap.set(y, []);
+                    linesMap.get(y).push({ x: item.transform[4], str: item.str });
+                });
+
+                const sortedY = Array.from(linesMap.keys()).sort((a, b) => b - a);
+                const pageLines = sortedY.map(y => {
+                    const rowItems = linesMap.get(y).sort((a, b) => a.x - b.x);
+                    return rowItems.map(r => r.str).join(' ').replace(/\s+/g, ' ').trim();
+                }).filter(Boolean);
+
+                pagesText.push(pageLines);
+            }
+
+            updateProgress(85, 'Menyusun dokumen Word...');
+            let outBlob;
+            const outExt = format === 'docx' ? 'docx' : 'doc';
+            const outName = `${getBaseFileName(state.file.name)}.${outExt}`;
+
+            if (format === 'docx' && window.docx) {
+                const { Document, Packer, Paragraph, TextRun, PageBreak } = window.docx;
+                const children = [];
+
+                pagesText.forEach((lines, pageIdx) => {
+                    lines.forEach(line => {
+                        children.push(new Paragraph({
+                            children: [new TextRun({ text: line, size: 22, font: 'Calibri' })],
+                            spacing: { after: 120 }
+                        }));
+                    });
+                    if (addPageBreak && pageIdx < pagesText.length - 1) {
+                        children.push(new Paragraph({ children: [new PageBreak()] }));
+                    }
+                });
+
+                const doc = new Document({
+                    sections: [{ properties: {}, children }]
+                });
+                outBlob = await Packer.toBlob(doc);
+            } else {
+                // Fallback HTML-to-DOC blob kompatibel MS Word
+                let htmlBody = pagesText.map(lines => 
+                    lines.map(l => `<p style="font-family:Calibri,sans-serif;font-size:11pt;margin-bottom:6pt;">${l}</p>`).join('')
+                ).join(addPageBreak ? '<br clear="all" style="page-break-before:always" />' : '<hr/>');
+
+                const docContent = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'></head><body>${htmlBody}</body></html>`;
+                outBlob = new Blob(['\ufeff', docContent], { type: 'application/msword' });
+            }
+
+            // Tampilkan pratinjau teks hasil ekstraksi
+            els.previewBadge.textContent = `Hasil Ekstraksi (${totalPages} Halaman)`;
+            els.previewContent.innerHTML = `
+                <div class="bg-white text-slate-900 p-6 rounded-xl shadow border border-slate-200 max-w-2xl mx-auto text-xs sm:text-sm space-y-4">
+                    ${pagesText.map((lines, idx) => `
+                        <div class="pb-3 border-b border-slate-200 last:border-0">
+                            <span class="text-[10px] font-bold uppercase text-blue-600 block mb-1">Halaman ${idx + 1}</span>
+                            ${lines.map(l => `<p class="mb-1.5 leading-relaxed">${l}</p>`).join('')}
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            showResult(outBlob, outName);
+        }
+
+        // --- FITUR 3: EXCEL KE PDF ---
+        async function processExcelToPdf() {
+            const paperSize = document.getElementById('e2pPaperSize').value;
+            const orientation = document.getElementById('e2pOrientation').value;
+            const selectedSheet = document.getElementById('e2pSheetSelect').value;
+            const tableTheme = document.getElementById('e2pTheme').value;
+
+            updateProgress(35, 'Membaca data spreadsheet...');
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation, unit: 'mm', format: paperSize });
+
+            const sheetsToProcess = selectedSheet === 'all' 
+                ? state.workbook.SheetNames 
+                : [selectedSheet];
+
+            sheetsToProcess.forEach((sheetName, idx) => {
+                updateProgress(35 + ((idx + 1) / sheetsToProcess.length) * 50, `Merender sheet "${sheetName}" ke PDF...`);
+                if (idx > 0) doc.addPage();
+
+                const worksheet = state.workbook.Sheets[sheetName];
+                const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+
+                if (rows.length === 0) {
+                    doc.setFontSize(12);
+                    doc.text(`Sheet: ${sheetName} (Kosong)`, 14, 20);
+                    return;
+                }
+
+                doc.setFontSize(11);
+                doc.setTextColor(30, 41, 59);
+                doc.text(`Sheet: ${sheetName}`, 14, 14);
+
+                const head = [rows[0]];
+                const body = rows.slice(1);
+
+                doc.autoTable({
+                    startY: 18,
+                    head: head,
+                    body: body,
+                    theme: tableTheme,
+                    styles: { fontSize: 8, cellPadding: 2.5, overflow: 'linebreak' },
+                    headStyles: { fillColor: [37, 99, 235], textColor: 255, fontStyle: 'bold' },
+                    margin: { top: 18, left: 14, right: 14 }
+                });
+            });
+
+            const pdfBlob = doc.output('blob');
+            const pdfUrl = URL.createObjectURL(pdfBlob);
+            els.previewBadge.textContent = 'Pratinjau Hasil PDF';
+            els.previewContent.innerHTML = `<iframe src="${pdfUrl}" class="w-full h-[520px] rounded-xl border border-slate-300"></iframe>`;
+
+            showResult(pdfBlob, `${getBaseFileName(state.file.name)}.pdf`);
+        }
+
+        // --- FITUR 4: PDF KE EXCEL ---
+        async function processPdfToExcel() {
+            const format = document.getElementById('p2eFormat').value;
+            const yTolerance = parseInt(document.getElementById('p2eRowTolerance').value, 10);
+            const splitSheets = document.getElementById('p2eSplitSheets').checked;
+
+            updateProgress(20, 'Menganalisis koordinat teks PDF...');
+            const pdf = await pdfjsLib.getDocument({ data: state.fileArrayBuffer.slice(0) }).promise;
+            const totalPages = pdf.numPages;
+
+            const wb = XLSX.utils.book_new();
+            let combinedRows = [];
+
+            for (let i = 1; i <= totalPages; i++) {
+                updateProgress(20 + (i / totalPages) * 60, `Mengekstrak tabel halaman ${i} dari ${totalPages}...`);
+                const page = await pdf.getPage(i);
+                const textContent = await page.getTextContent();
+
+                // Kelompokkan berdasarkan Y dengan toleransi
+                const rowsMap = [];
+                textContent.items.forEach(item => {
+                    const str = item.str.trim();
+                    if (!str) return;
+                    const x = item.transform[4];
+                    const y = item.transform[5];
+
+                    let foundRow = rowsMap.find(r => Math.abs(r.y - y) <= yTolerance);
+                    if (!foundRow) {
+                        foundRow = { y, cells: [] };
+                        rowsMap.push(foundRow);
+                    }
+                    foundRow.cells.push({ x, str });
+                });
+
+                // Urutkan baris dari atas ke bawah, dan kolom dari kiri ke kanan
+                rowsMap.sort((a, b) => b.y - a.y);
+                const pageMatrix = rowsMap.map(row => {
+                    row.cells.sort((a, b) => a.x - b.x);
+                    return row.cells.map(c => c.str);
+                });
+
+                if (splitSheets) {
+                    const ws = XLSX.utils.aoa_to_sheet(pageMatrix);
+                    XLSX.utils.book_append_sheet(wb, ws, `Halaman_${i}`);
+                } else {
+                    if (i > 1 && pageMatrix.length > 0) combinedRows.push([]);
+                    combinedRows = combinedRows.concat(pageMatrix);
+                }
+            }
+
+            if (!splitSheets) {
+                const ws = XLSX.utils.aoa_to_sheet(combinedRows);
+                XLSX.utils.book_append_sheet(wb, ws, 'Data_PDF');
+            }
+
+            updateProgress(85, 'Membuat file Excel...');
+            let outBlob;
+            const outName = `${getBaseFileName(state.file.name)}.${format}`;
+
+            if (format === 'csv') {
+                const firstWs = wb.Sheets[wb.SheetNames[0]];
+                const csvData = XLSX.utils.sheet_to_csv(firstWs);
+                outBlob = new Blob(['\ufeff', csvData], { type: 'text/csv;charset=utf-8;' });
+            } else {
+                const wbOut = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+                outBlob = new Blob([wbOut], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            }
+
+            // Preview tabel hasil ekstraksi
+            const previewWs = wb.Sheets[wb.SheetNames[0]];
+            const htmlPreview = XLSX.utils.sheet_to_html(previewWs);
+            els.previewBadge.textContent = 'Pratinjau Tabel Excel';
+            els.previewContent.innerHTML = `
+                <div class="bg-white text-slate-900 p-4 rounded-xl shadow border border-slate-200 overflow-x-auto text-xs">
+                    <style>
+                        #previewContent table { border-collapse: collapse; width: 100%; }
+                        #previewContent td, #previewContent th { border: 1px solid #cbd5e1; padding: 5px 8px; }
+                    </style>
+                    ${htmlPreview}
+                </div>
+            `;
+
+            showResult(outBlob, outName);
+        }
+
+        // --- FITUR 5: KOMPRES PDF ---
+        async function processCompressPdf() {
+            const level = document.querySelector('input[name="pdfCompressLevel"]:checked').value;
+            const presets = {
+                low: { scale: 1.5, quality: 0.78 },
+                medium: { scale: 1.15, quality: 0.58 },
+                high: { scale: 0.85, quality: 0.40 }
+            };
+            const { scale, quality } = presets[level];
+
+            updateProgress(15, 'Membuka struktur PDF...');
+            const pdf = await pdfjsLib.getDocument({ data: state.fileArrayBuffer.slice(0) }).promise;
+            const totalPages = pdf.numPages;
+
+            const { jsPDF } = window.jspdf;
+            let outDoc = null;
+
+            for (let i = 1; i <= totalPages; i++) {
+                updateProgress(15 + (i / totalPages) * 75, `Mengompres halaman ${i} dari ${totalPages}...`);
+                const page = await pdf.getPage(i);
+                const origViewport = page.getViewport({ scale: 1.0 });
+                const renderViewport = page.getViewport({ scale });
+
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                canvas.width = renderViewport.width;
+                canvas.height = renderViewport.height;
+
+                // Isi background putih agar halaman transparan tidak hitam saat jadi JPEG
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                await page.render({ canvasContext: ctx, viewport: renderViewport }).promise;
+                const imgData = canvas.toDataURL('image/jpeg', quality);
+
+                const pageWidthPt = origViewport.width;
+                const pageHeightPt = origViewport.height;
+                const orientation = pageWidthPt > pageHeightPt ? 'landscape' : 'portrait';
+
+                if (i === 1) {
+                    outDoc = new jsPDF({
+                        orientation,
+                        unit: 'pt',
+                        format: [pageWidthPt, pageHeightPt],
+                        compress: true
+                    });
+                } else {
+                    outDoc.addPage([pageWidthPt, pageHeightPt], orientation);
+                }
+
+                outDoc.addImage(imgData, 'JPEG', 0, 0, pageWidthPt, pageHeightPt, undefined, 'FAST');
+            }
+
+            const compressedBlob = outDoc.output('blob');
+            const pdfUrl = URL.createObjectURL(compressedBlob);
+            els.previewBadge.textContent = 'Pratinjau PDF Terkompresi';
+            els.previewContent.innerHTML = `<iframe src="${pdfUrl}" class="w-full h-[520px] rounded-xl border border-slate-300"></iframe>`;
+
+            showResult(compressedBlob, `${getBaseFileName(state.file.name)}_kompres.pdf`);
+        }
+
+        // --- FITUR 6: KOMPRES GAMBAR / DOKUMEN SCAN ---
+        async function processCompressImage() {
+            const quality = parseInt(els.imgQuality.value, 10) / 100;
+            const maxWidth = parseInt(document.getElementById('imgMaxWidth').value, 10);
+            const outputFormat = document.getElementById('imgOutputFormat').value;
+
+            updateProgress(30, 'Memproses resolusi gambar...');
+            const imgUrl = URL.createObjectURL(state.file);
+
+            const img = await new Promise((resolve, reject) => {
+                const image = new Image();
+                image.onload = () => resolve(image);
+                image.onerror = reject;
+                image.src = imgUrl;
+            });
+
+            let targetW = img.width;
+            let targetH = img.height;
+
+            if (maxWidth > 0 && targetW > maxWidth) {
+                const ratio = maxWidth / targetW;
+                targetW = maxWidth;
+                targetH = Math.round(targetH * ratio);
+            }
+
+            const canvas = document.createElement('canvas');
+            canvas.width = targetW;
+            canvas.height = targetH;
+            const ctx = canvas.getContext('2d');
+
+            // Latar putih untuk konversi ke JPEG/PDF
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, targetW, targetH);
+            ctx.drawImage(img, 0, 0, targetW, targetH);
+
+            updateProgress(70, 'Mengoptimalkan kompresi...');
+
+            if (outputFormat === 'application/pdf') {
+                const { jsPDF } = window.jspdf;
+                const orientation = targetW > targetH ? 'landscape' : 'portrait';
+                const pdf = new jsPDF({ orientation, unit: 'px', format: [targetW, targetH] });
+                const jpegData = canvas.toDataURL('image/jpeg', quality);
+                pdf.addImage(jpegData, 'JPEG', 0, 0, targetW, targetH);
+                const pdfBlob = pdf.output('blob');
+
+                const pdfPreviewUrl = URL.createObjectURL(pdfBlob);
+                els.previewBadge.textContent = 'Pratinjau Hasil PDF';
+                els.previewContent.innerHTML = `<iframe src="${pdfPreviewUrl}" class="w-full h-[520px] rounded-xl border border-slate-300"></iframe>`;
+
+                showResult(pdfBlob, `${getBaseFileName(state.file.name)}_scan.pdf`);
+            } else {
+                const ext = outputFormat === 'image/webp' ? 'webp' : 'jpg';
+                const blob = await new Promise(resolve => canvas.toBlob(resolve, outputFormat, quality));
+                const compressedUrl = URL.createObjectURL(blob);
+
+                els.previewBadge.textContent = `Hasil Kompresi (${targetW}×${targetH}px)`;
+                els.previewContent.innerHTML = `
+                    <div class="text-center">
+                        <img src="${compressedUrl}" alt="Hasil Kompresi" class="max-h-[420px] mx-auto rounded-xl shadow border border-slate-200 dark:border-slate-700 object-contain">
+                    </div>
+                `;
+
+                showResult(blob, `${getBaseFileName(state.file.name)}_kompres.${ext}`);
+            }
+        }
+
+        // ==========================================
+        // 6. DOWNLOAD HANDLER
+        // ==========================================
+        els.downloadBtn.addEventListener('click', () => {
+            if (!state.outputBlob) return;
+            const url = URL.createObjectURL(state.outputBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = state.outputFileName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+        });
+    </script>
+</body>
+</html>
